@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kandake CRM</title>
+<style>
+  :root {
+    --gold: #B8860B;
+    --gold-light: #F0C040;
+    --gold-pale: #FDF6E3;
+    --steel: #4A6275;
+    --steel-light: #6B8CA8;
+    --steel-pale: #EDF2F7;
+    --steel-dark: #2C3E50;
+    --bg: #F7F9FB;
+    --white: #FFFFFF;
+    --border: #DDE3EA;
+    --text: #1A2530;
+    --text-muted: #6B7E8F;
+    --success: #2E7D55;
+    --success-bg: #E6F4EE;
+    --warning: #8A5C00;
+    --warning-bg: #FFF3CD;
+    --danger: #B32D2D;
+    --danger-bg: #FAEDED;
+    --info: #185FA5;
+    --info-bg: #E6F1FB;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width: 220px; background: var(--steel-dark); display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-logo { padding: 20px 18px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .sidebar-logo .brand { color: var(--gold-light); font-size: 17px; font-weight: 700; letter-spacing: 0.5px; }
+  .sidebar-logo .sub { color: rgba(255,255,255,0.5); font-size: 11px; margin-top: 2px; }
+  .nav { flex: 1; padding: 12px 0; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 18px; cursor: pointer; color: rgba(255,255,255,0.65); font-size: 13px; transition: all 0.15s; border-left: 3px solid transparent; }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .nav-item.active { background: rgba(184,134,11,0.18); color: var(--gold-light); border-left-color: var(--gold-light); }
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+  .sidebar-footer { padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.4); font-size: 11px; }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { background: var(--white); border-bottom: 1px solid var(--border); padding: 0 24px; height: 52px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .page-title { font-size: 16px; font-weight: 600; color: var(--text); }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+  .btn { padding: 7px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--white); color: var(--text); transition: all 0.15s; }
+  .btn:hover { background: var(--steel-pale); }
+  .btn-primary { background: var(--steel); color: #fff; border-color: var(--steel); }
+  .btn-primary:hover { background: var(--steel-light); border-color: var(--steel-light); }
+  .btn-gold { background: var(--gold); color: #fff; border-color: var(--gold); }
+  .btn-gold:hover { background: var(--gold-light); border-color: var(--gold-light); color: var(--text); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #f0b0b0; }
+  .btn-danger:hover { background: #f5c5c5; }
+
+  .content { flex: 1; overflow-y: auto; padding: 24px; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+
+  /* METRICS */
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .metric-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .metric-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .metric-value { font-size: 26px; font-weight: 700; color: var(--text); }
+  .metric-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .metric-accent { border-top: 3px solid var(--gold); }
+
+  /* TABLE */
+  .search-bar { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; }
+  .search-bar input { flex: 1; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; background: var(--bg); color: var(--text); outline: none; }
+  .search-bar input:focus { border-color: var(--steel-light); background: var(--white); }
+  .search-bar select { padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; background: var(--white); color: var(--text); outline: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 9px 12px; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--border); background: var(--bg); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: var(--steel-pale); }
+  tr:last-child td { border-bottom: none; }
+  .table-wrap { overflow-x: auto; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-active { background: var(--success-bg); color: var(--success); }
+  .badge-prospect { background: var(--info-bg); color: var(--info); }
+  .badge-inactive { background: var(--steel-pale); color: var(--text-muted); }
+  .badge-lead { background: var(--warning-bg); color: var(--warning); }
+  .badge-closed { background: #f3e8ff; color: #6b21a8; }
+  .badge-call { background: var(--info-bg); color: var(--info); }
+  .badge-meeting { background: #f3e8ff; color: #6b21a8; }
+  .badge-email { background: var(--success-bg); color: var(--success); }
+  .badge-proposal { background: var(--warning-bg); color: var(--warning); }
+  .badge-overdue { background: var(--danger-bg); color: var(--danger); }
+  .badge-today { background: var(--warning-bg); color: var(--warning); }
+  .badge-upcoming { background: var(--info-bg); color: var(--info); }
+  .badge-done { background: var(--success-bg); color: var(--success); }
+
+  /* AVATAR */
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .av-gold { background: #FDF0C0; color: #8A5C00; }
+  .av-steel { background: var(--steel-pale); color: var(--steel); }
+  .av-green { background: var(--success-bg); color: var(--success); }
+  .av-purple { background: #f3e8ff; color: #6b21a8; }
+  .av-coral { background: #ffe4d6; color: #b34a1a; }
+  .cell-name { display: flex; align-items: center; gap: 10px; }
+  .cell-name-text .primary { font-weight: 500; }
+  .cell-name-text .secondary { color: var(--text-muted); font-size: 11px; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--white); border-radius: var(--radius); padding: 24px; width: 540px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.18); }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 18px; color: var(--text); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid.single { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  input[type=text], input[type=email], input[type=tel], input[type=date], select, textarea {
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 13px; background: var(--white); color: var(--text); outline: none; width: 100%; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--steel-light); }
+  textarea { resize: vertical; min-height: 72px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px; }
+  .link-btn { background: none; border: none; color: var(--info); cursor: pointer; font-size: 13px; padding: 0; text-decoration: underline; }
+  .link-btn:hover { color: var(--steel-dark); }
+
+  /* DASHBOARD GRID */
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .dash-grid .full { grid-column: 1 / -1; }
+  .activity-list { list-style: none; }
+  .activity-list li { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .activity-list li:last-child { border-bottom: none; }
+  .activity-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--steel-light); flex-shrink: 0; margin-top: 4px; }
+  .activity-dot.gold { background: var(--gold); }
+  .activity-dot.green { background: var(--success); }
+  .activity-dot.blue { background: var(--info); }
+  .activity-text { flex: 1; font-size: 13px; line-height: 1.4; }
+  .activity-time { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+
+  .followup-list { list-style: none; }
+  .followup-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .followup-list li:last-child { border-bottom: none; }
+  .followup-text { flex: 1; font-size: 13px; }
+  .followup-client { font-weight: 500; }
+  .followup-note { color: var(--text-muted); font-size: 12px; }
+
+  /* PIPELINE */
+  .pipeline-bar { height: 12px; border-radius: 20px; background: var(--border); overflow: hidden; margin-top: 8px; }
+  .pipeline-fill { height: 100%; background: linear-gradient(90deg, var(--steel), var(--gold)); border-radius: 20px; transition: width 0.4s; }
+  .pipeline-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-top: 14px; }
+  .pipeline-row .label { color: var(--text-muted); }
+  .pipeline-row .val { font-weight: 600; }
+
+  /* DETAIL PANEL */
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
+  .detail-item label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .detail-item .val { font-size: 13px; margin-top: 2px; font-weight: 500; }
+
+  /* INTERACTION LOG */
+  .log-entry { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px; }
+  .log-entry-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .log-entry-type { font-size: 12px; font-weight: 600; }
+  .log-entry-date { font-size: 11px; color: var(--text-muted); }
+  .log-entry-notes { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+  /* CHART MINI */
+  .bar-mini { display: flex; gap: 6px; align-items: flex-end; height: 60px; }
+  .bar-mini-col { flex: 1; background: var(--steel-light); border-radius: 3px 3px 0 0; opacity: 0.85; transition: opacity 0.2s; cursor: pointer; }
+  .bar-mini-col:hover { opacity: 1; }
+  .bar-mini-labels { display: flex; gap: 6px; margin-top: 4px; }
+  .bar-mini-label { flex: 1; text-align: center; font-size: 10px; color: var(--text-muted); }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-state .msg { font-size: 14px; }
+
+  @media (max-width: 900px) {
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .dash-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">KANDAKE</div>
+    <div class="sub">CRM System</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <span class="nav-icon">▦</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="navigate('customers')">
+      <span class="nav-icon">◉</span> Clients
+    </div>
+    <div class="nav-item" onclick="navigate('contacts')">
+      <span class="nav-icon">☻</span> Contacts
+    </div>
+    <div class="nav-item" onclick="navigate('interactions')">
+      <span class="nav-icon">↔</span> Interactions
+    </div>
+    <div class="nav-item" onclick="navigate('followups')">
+      <span class="nav-icon">◷</span> Follow-ups
+    </div>
+  </nav>
+  <div class="sidebar-footer">Kandake Consulting © 2025</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="page-title">Dashboard</div>
+    <div class="topbar-actions" id="topbar-actions"></div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="metrics-grid" id="dash-metrics"></div>
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent activity</span>
+          </div>
+          <ul class="activity-list" id="dash-activity"></ul>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Upcoming follow-ups</span>
+            <button class="btn btn-sm" onclick="navigate('followups')">View all</button>
+          </div>
+          <ul class="followup-list" id="dash-followups"></ul>
+        </div>
+        <div class="card full">
+          <div class="card-header">
+            <span class="card-title">Interactions by month</span>
+          </div>
+          <div class="bar-mini" id="dash-chart"></div>
+          <div class="bar-mini-labels" id="dash-chart-labels"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div class="view" id="view-customers">
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="cust-search" placeholder="Search clients..." oninput="renderCustomers()">
+          <select id="cust-filter" onchange="renderCustomers()">
+            <option value="">All statuses</option>
+            <option>Active</option><option>Prospect</option><option>Lead</option><option>Inactive</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Company</th><th>Industry</th><th>Country</th><th>Status</th><th>Contacts</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="customers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACTS -->
+    <div class="view" id="view-contacts">
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="cont-search" placeholder="Search contacts..." oninput="renderContacts()">
+          <select id="cont-filter-client" onchange="renderContacts()">
+            <option value="">All clients</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Name</th><th>Title</th><th>Client</th><th>Email</th><th>Phone</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="contacts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTERACTIONS -->
+    <div class="view" id="view-interactions">
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="int-search" placeholder="Search interactions..." oninput="renderInteractions()">
+          <select id="int-filter-type" onchange="renderInteractions()">
+            <option value="">All types</option>
+            <option>Call</option><option>Meeting</option><option>Email</option><option>Proposal</option>
+          </select>
+          <select id="int-filter-client" onchange="renderInteractions()">
+            <option value="">All clients</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Date</th><th>Type</th><th>Client</th><th>Contact</th><th>Summary</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="interactions-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOLLOW-UPS -->
+    <div class="view" id="view-followups">
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="fu-search" placeholder="Search follow-ups..." oninput="renderFollowups()">
+          <select id="fu-filter-status" onchange="renderFollowups()">
+            <option value="">All statuses</option>
+            <option>Overdue</option><option>Today</option><option>Upcoming</option><option>Done</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Due date</th><th>Client</th><th>Contact</th><th>Task</th><th>Status</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="followups-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- MODALS -->
+
+<!-- Customer Modal -->
+<div class="modal-overlay" id="modal-customer">
+  <div class="modal">
+    <div class="modal-title" id="modal-customer-title">Add client</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Company name *</label><input type="text" id="cust-name" placeholder="e.g. OBARA Capital"></div>
+      <div class="form-group"><label>Industry</label><input type="text" id="cust-industry" placeholder="e.g. Financial Advisory"></div>
+      <div class="form-group"><label>Country</label><input type="text" id="cust-country" placeholder="e.g. Côte d'Ivoire"></div>
+      <div class="form-group"><label>City</label><input type="text" id="cust-city" placeholder="e.g. Abidjan"></div>
+      <div class="form-group"><label>Status</label>
+        <select id="cust-status"><option>Active</option><option>Prospect</option><option>Lead</option><option>Inactive</option></select>
+      </div>
+      <div class="form-group"><label>Website</label><input type="text" id="cust-website" placeholder="www.example.com"></div>
+      <div class="form-group full"><label>Notes</label><textarea id="cust-notes" placeholder="Key context, mandate scope, etc."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-customer')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCustomer()">Save client</button>
+    </div>
+  </div>
+</div>
+
+<!-- Contact Modal -->
+<div class="modal-overlay" id="modal-contact">
+  <div class="modal">
+    <div class="modal-title" id="modal-contact-title">Add contact</div>
+    <div class="form-grid">
+      <div class="form-group"><label>First name *</label><input type="text" id="cont-fname" placeholder="e.g. Bernard"></div>
+      <div class="form-group"><label>Last name *</label><input type="text" id="cont-lname" placeholder="e.g. Ayitte"></div>
+      <div class="form-group"><label>Job title</label><input type="text" id="cont-title" placeholder="e.g. Managing Director"></div>
+      <div class="form-group"><label>Client *</label>
+        <select id="cont-client"></select>
+      </div>
+      <div class="form-group"><label>Email</label><input type="email" id="cont-email" placeholder="name@company.com"></div>
+      <div class="form-group"><label>Phone</label><input type="tel" id="cont-phone" placeholder="+225 07 ..."></div>
+      <div class="form-group full"><label>Notes</label><textarea id="cont-notes" placeholder="Role context, preferences, key info..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-contact')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveContact()">Save contact</button>
+    </div>
+  </div>
+</div>
+
+<!-- Interaction Modal -->
+<div class="modal-overlay" id="modal-interaction">
+  <div class="modal">
+    <div class="modal-title" id="modal-interaction-title">Log interaction</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Date *</label><input type="date" id="int-date"></div>
+      <div class="form-group"><label>Type *</label>
+        <select id="int-type"><option>Call</option><option>Meeting</option><option>Email</option><option>Proposal</option></select>
+      </div>
+      <div class="form-group"><label>Client *</label><select id="int-client" onchange="updateIntContacts()"></select></div>
+      <div class="form-group"><label>Contact</label><select id="int-contact"></select></div>
+      <div class="form-group full"><label>Summary *</label><input type="text" id="int-summary" placeholder="Brief subject of the interaction"></div>
+      <div class="form-group full"><label>Notes / outcome</label><textarea id="int-notes" placeholder="Key discussion points, decisions, next steps..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-interaction')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveInteraction()">Log interaction</button>
+    </div>
+  </div>
+</div>
+
+<!-- Follow-up Modal -->
+<div class="modal-overlay" id="modal-followup">
+  <div class="modal">
+    <div class="modal-title" id="modal-followup-title">Add follow-up</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Due date *</label><input type="date" id="fu-date"></div>
+      <div class="form-group"><label>Client *</label><select id="fu-client" onchange="updateFuContacts()"></select></div>
+      <div class="form-group"><label>Contact</label><select id="fu-contact"></select></div>
+      <div class="form-group"><label>Priority</label>
+        <select id="fu-priority"><option>Normal</option><option>High</option><option>Low</option></select>
+      </div>
+      <div class="form-group full"><label>Task *</label><input type="text" id="fu-task" placeholder="e.g. Send revised proposal"></div>
+      <div class="form-group full"><label>Notes</label><textarea id="fu-notes" placeholder="Context or instructions..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-followup')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveFollowup()">Save follow-up</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA STORE ──
+let data = {
+  customers: [
+    { id: 1, name: 'OBARA Capital', industry: 'Financial Advisory', country: "Côte d'Ivoire", city: 'Abidjan', status: 'Active', website: 'obara-finance.com', notes: 'MOS project ongoing. 6 SIPOC processes.' },
+    { id: 2, name: 'Pharma Plant Abidjan', industry: 'Pharmaceutical', country: "Côte d'Ivoire", city: 'Abidjan', status: 'Active', website: '', notes: 'Greenfield plant. Director of Operations mandate.' },
+    { id: 3, name: 'AgriCo West Africa', industry: 'Agro-industrial', country: 'Ghana', city: 'Accra', status: 'Prospect', website: '', notes: 'Identified via Michael Page Africa pipeline.' },
+    { id: 4, name: 'Sahel Investments', industry: 'Private Equity', country: 'Senegal', city: 'Dakar', status: 'Lead', website: '', notes: 'Initial conversation at WAEMU finance summit.' },
+  ],
+  contacts: [
+    { id: 1, fname: 'Bernard', lname: 'Ayitte', title: 'Managing Director', clientId: 1, email: 'b.ayitte@obara.com', phone: '+225 07 01 02 03', notes: 'Main decision-maker. Prefers WhatsApp.' },
+    { id: 2, fname: 'Kofi', lname: 'Mensah', title: 'CFO', clientId: 1, email: 'k.mensah@obara.com', phone: '+225 05 04 05 06', notes: 'KPI dashboard sponsor.' },
+    { id: 3, fname: 'Aïssatou', lname: 'Diallo', title: 'Plant Director', clientId: 2, email: 'a.diallo@pharma-abi.com', phone: '+225 07 12 34 56', notes: '' },
+    { id: 4, fname: 'Kwame', lname: 'Asante', title: 'CEO', clientId: 3, email: 'kwame@agricowest.com', phone: '+233 24 111 222', notes: 'Met at ECOWAS forum.' },
+    { id: 5, fname: 'Fatou', lname: 'Ndiaye', title: 'Investment Director', clientId: 4, email: 'f.ndiaye@sahel-inv.com', phone: '+221 77 888 999', notes: 'Interested in OE transformation framework.' },
+  ],
+  interactions: [
+    { id: 1, date: '2025-06-10', type: 'Meeting', clientId: 1, contactId: 1, summary: 'MOS Phase 1 kickoff', notes: 'Reviewed SIPOC scope. Bernard approved 6-process roadmap. Next: deliver process templates.' },
+    { id: 2, date: '2025-06-14', type: 'Call', clientId: 1, contactId: 2, summary: 'KPI dashboard review', notes: 'Kofi validated 12 KPIs. Requested weekly scorecard format.' },
+    { id: 3, date: '2025-06-18', type: 'Email', clientId: 3, contactId: 4, summary: 'Intro proposal sent', notes: 'Sent Kandake credentials deck and OE offer letter.' },
+    { id: 4, date: '2025-06-20', type: 'Meeting', clientId: 2, contactId: 3, summary: 'Org structure design session', notes: 'Mapped 4 departments. JD templates shared.' },
+    { id: 5, date: '2025-06-25', type: 'Proposal', clientId: 4, contactId: 5, summary: 'Investment process framework proposal', notes: 'Delivered 15-slide deck covering full VC/PE lifecycle.' },
+  ],
+  followups: [
+    { id: 1, date: todayOffset(-2), clientId: 1, contactId: 1, task: 'Deliver SIPOC process templates (P1–P3)', notes: '', priority: 'High' },
+    { id: 2, date: todayOffset(0), clientId: 1, contactId: 2, task: 'Send weekly KPI scorecard v1', notes: '', priority: 'High' },
+    { id: 3, date: todayOffset(3), clientId: 3, contactId: 4, task: 'Follow up on intro proposal', notes: 'If no response, call Kwame', priority: 'Normal' },
+    { id: 4, date: todayOffset(7), clientId: 4, contactId: 5, task: 'Schedule full investment framework workshop', notes: '', priority: 'Normal' },
+    { id: 5, date: todayOffset(-5), clientId: 2, contactId: 3, task: 'Submit final org chart and JDs', notes: '', priority: 'High' },
+  ],
+  nextId: { customers: 5, contacts: 6, interactions: 6, followups: 6 }
+};
+
+function todayOffset(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0,10);
+}
+
+let editingId = {};
+
+// ── NAVIGATION ──
+const views = ['dashboard','customers','contacts','interactions','followups'];
+const titles = { dashboard:'Dashboard', customers:'Clients', contacts:'Contacts', interactions:'Interactions', followups:'Follow-ups' };
+const addBtns = {
+  customers: `<button class="btn btn-gold" onclick="openCustomerModal()">+ Add client</button>`,
+  contacts: `<button class="btn btn-gold" onclick="openContactModal()">+ Add contact</button>`,
+  interactions: `<button class="btn btn-gold" onclick="openInteractionModal()">+ Log interaction</button>`,
+  followups: `<button class="btn btn-gold" onclick="openFollowupModal()">+ Add follow-up</button>`,
+  dashboard: ''
+};
+
+function navigate(v) {
+  views.forEach(x => {
+    document.getElementById('view-'+x).classList.remove('active');
+    document.querySelectorAll('.nav-item').forEach((el,i) => { if(views[i]===x) el.classList.remove('active'); });
+  });
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach((el,i) => { if(views[i]===v) el.classList.add('active'); });
+  document.getElementById('page-title').textContent = titles[v];
+  document.getElementById('topbar-actions').innerHTML = addBtns[v];
+  if(v==='dashboard') renderDashboard();
+  if(v==='customers') renderCustomers();
+  if(v==='contacts') renderContacts();
+  if(v==='interactions') renderInteractions();
+  if(v==='followups') renderFollowups();
+}
+
+// ── HELPERS ──
+function getCustomer(id) { return data.customers.find(c=>c.id===id) || {}; }
+function getContact(id) { return data.contacts.find(c=>c.id===id); }
+function getContactName(id) { const c=getContact(id); return c?`${c.fname} ${c.lname}`:'—'; }
+function fmtDate(d) { if(!d) return '—'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; }
+function initials(str) { return str.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+const avColors = ['av-gold','av-steel','av-green','av-purple','av-coral'];
+function avColor(id) { return avColors[id % avColors.length]; }
+function statusBadge(s) { const m={Active:'badge-active',Prospect:'badge-prospect',Lead:'badge-lead',Inactive:'badge-inactive',Closed:'badge-closed'}; return `<span class="badge ${m[s]||'badge-inactive'}">${s}</span>`; }
+function typeBadge(t) { const m={Call:'badge-call',Meeting:'badge-meeting',Email:'badge-email',Proposal:'badge-proposal'}; return `<span class="badge ${m[t]||''}">${t}</span>`; }
+function fuStatus(dateStr) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr); d.setHours(0,0,0,0);
+  if(d < today) return 'Overdue';
+  if(d.getTime()===today.getTime()) return 'Today';
+  return 'Upcoming';
+}
+function fuBadge(fu) {
+  if(fu.done) return '<span class="badge badge-done">Done</span>';
+  const s = fuStatus(fu.date);
+  const m={Overdue:'badge-overdue',Today:'badge-today',Upcoming:'badge-upcoming'};
+  return `<span class="badge ${m[s]}">${s}</span>`;
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  const totalClients = data.customers.filter(c=>c.status==='Active').length;
+  const totalContacts = data.contacts.length;
+  const totalInteractions = data.interactions.length;
+  const pendingFu = data.followups.filter(f=>!f.done).length;
+  const overdueFu = data.followups.filter(f=>!f.done && fuStatus(f.date)==='Overdue').length;
+
+  document.getElementById('dash-metrics').innerHTML = `
+    <div class="metric-card metric-accent"><div class="metric-label">Active clients</div><div class="metric-value">${totalClients}</div></div>
+    <div class="metric-card"><div class="metric-label">Total contacts</div><div class="metric-value">${totalContacts}</div></div>
+    <div class="metric-card"><div class="metric-label">Interactions logged</div><div class="metric-value">${totalInteractions}</div></div>
+    <div class="metric-card"><div class="metric-label">Open follow-ups</div><div class="metric-value">${pendingFu}</div><div class="metric-sub" style="color:${overdueFu>0?'var(--danger)':'var(--text-muted)'};">${overdueFu} overdue</div></div>
+  `;
+
+  // Recent activity
+  const sorted = [...data.interactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+  const dots = {Call:'blue',Meeting:'gold',Email:'green',Proposal:'gold'};
+  document.getElementById('dash-activity').innerHTML = sorted.length ? sorted.map(i=>`
+    <li>
+      <span class="activity-dot ${dots[i.type]||''}"></span>
+      <span class="activity-text"><strong>${i.type}</strong> — ${getCustomer(i.clientId).name||'—'}<br><span style="color:var(--text-muted);font-size:12px;">${i.summary}</span></span>
+      <span class="activity-time">${fmtDate(i.date)}</span>
+    </li>`).join('') : '<li style="color:var(--text-muted);font-size:13px;padding:10px 0;">No interactions yet.</li>';
+
+  // Upcoming follow-ups
+  const upFu = data.followups.filter(f=>!f.done).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
+  document.getElementById('dash-followups').innerHTML = upFu.length ? upFu.map(f=>`
+    <li>
+      ${fuBadge(f)}
+      <div class="followup-text">
+        <div class="followup-client">${getCustomer(f.clientId).name||'—'}</div>
+        <div class="followup-note">${f.task}</div>
+      </div>
+      <span style="font-size:11px;color:var(--text-muted);">${fmtDate(f.date)}</span>
+    </li>`).join('') : '<li style="color:var(--text-muted);font-size:13px;padding:10px 0;">No open follow-ups.</li>';
+
+  // Mini chart — interactions by month
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const counts = Array(12).fill(0);
+  data.interactions.forEach(i => { const m = parseInt(i.date.split('-')[1])-1; counts[m]++; });
+  const maxC = Math.max(...counts, 1);
+  const recent = counts.slice(-6);
+  const recentLabels = months.slice(-6);
+  const maxH = 56;
+  document.getElementById('dash-chart').innerHTML = recent.map((c,i)=>`
+    <div class="bar-mini-col" style="height:${Math.max(4,Math.round(c/maxC*maxH))}px;" title="${recentLabels[i]}: ${c}"></div>`).join('');
+  document.getElementById('dash-chart-labels').innerHTML = recentLabels.map(m=>`<span class="bar-mini-label">${m}</span>`).join('');
+}
+
+// ── CUSTOMERS ──
+function renderCustomers() {
+  const q = (document.getElementById('cust-search').value||'').toLowerCase();
+  const f = document.getElementById('cust-filter').value;
+  const rows = data.customers.filter(c=>{
+    const match = !q || c.name.toLowerCase().includes(q) || (c.industry||'').toLowerCase().includes(q) || (c.country||'').toLowerCase().includes(q);
+    const st = !f || c.status===f;
+    return match && st;
+  });
+  const contactCount = id => data.contacts.filter(c=>c.clientId===id).length;
+  document.getElementById('customers-tbody').innerHTML = rows.length ? rows.map(c=>`
+    <tr>
+      <td><div class="cell-name"><div class="avatar ${avColor(c.id)}">${initials(c.name)}</div><div class="cell-name-text"><div class="primary">${c.name}</div><div class="secondary">${c.city||''}${c.city&&c.country?', ':''}${c.country||''}</div></div></div></td>
+      <td>${c.industry||'—'}</td>
+      <td>${c.country||'—'}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td><button class="link-btn" onclick="navigate('contacts')">${contactCount(c.id)} contact${contactCount(c.id)!==1?'s':''}</button></td>
+      <td style="display:flex;gap:6px;">
+        <button class="btn btn-sm" onclick="editCustomer(${c.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})">Delete</button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="6"><div class="empty-state"><div class="icon">◉</div><div class="msg">No clients found.</div></div></td></tr>`;
+}
+
+function openCustomerModal(id) {
+  editingId.customer = id||null;
+  document.getElementById('modal-customer-title').textContent = id?'Edit client':'Add client';
+  if(id) {
+    const c = getCustomer(id);
+    document.getElementById('cust-name').value = c.name||'';
+    document.getElementById('cust-industry').value = c.industry||'';
+    document.getElementById('cust-country').value = c.country||'';
+    document.getElementById('cust-city').value = c.city||'';
+    document.getElementById('cust-status').value = c.status||'Active';
+    document.getElementById('cust-website').value = c.website||'';
+    document.getElementById('cust-notes').value = c.notes||'';
+  } else {
+    ['cust-name','cust-industry','cust-country','cust-city','cust-website','cust-notes'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('cust-status').value='Active';
+  }
+  openModal('modal-customer');
+}
+
+function saveCustomer() {
+  const name = document.getElementById('cust-name').value.trim();
+  if(!name) { alert('Company name is required.'); return; }
+  const obj = { name, industry:document.getElementById('cust-industry').value.trim(), country:document.getElementById('cust-country').value.trim(), city:document.getElementById('cust-city').value.trim(), status:document.getElementById('cust-status').value, website:document.getElementById('cust-website').value.trim(), notes:document.getElementById('cust-notes').value.trim() };
+  if(editingId.customer) { Object.assign(getCustomer(editingId.customer), obj); }
+  else { obj.id = data.nextId.customers++; data.customers.push(obj); }
+  closeModal('modal-customer'); renderCustomers(); refreshDashboard();
+}
+
+function editCustomer(id) { openCustomerModal(id); }
+function deleteCustomer(id) { if(!confirm('Delete this client and all associated data?')) return; data.customers = data.customers.filter(c=>c.id!==id); data.contacts = data.contacts.filter(c=>c.clientId!==id); data.interactions = data.interactions.filter(i=>i.clientId!==id); data.followups = data.followups.filter(f=>f.clientId!==id); renderCustomers(); }
+
+// ── CONTACTS ──
+function populateClientSelect(selId, selected) {
+  const sel = document.getElementById(selId);
+  sel.innerHTML = data.customers.map(c=>`<option value="${c.id}" ${c.id===selected?'selected':''}>${c.name}</option>`).join('');
+}
+
+function renderContacts() {
+  const q = (document.getElementById('cont-search').value||'').toLowerCase();
+  const f = parseInt(document.getElementById('cont-filter-client').value)||0;
+  const sel = document.getElementById('cont-filter-client');
+  sel.innerHTML = '<option value="">All clients</option>' + data.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  if(f) sel.value = f;
+  const rows = data.contacts.filter(c=>{
+    const match = !q || `${c.fname} ${c.lname}`.toLowerCase().includes(q) || (c.title||'').toLowerCase().includes(q) || (c.email||'').toLowerCase().includes(q);
+    const cl = !f || c.clientId===f;
+    return match && cl;
+  });
+  document.getElementById('contacts-tbody').innerHTML = rows.length ? rows.map(c=>`
+    <tr>
+      <td><div class="cell-name"><div class="avatar ${avColor(c.id)}">${initials(c.fname+' '+c.lname)}</div><div class="cell-name-text"><div class="primary">${c.fname} ${c.lname}</div></div></div></td>
+      <td>${c.title||'—'}</td>
+      <td>${getCustomer(c.clientId).name||'—'}</td>
+      <td>${c.email ? `<a href="mailto:${c.email}" style="color:var(--info);">${c.email}</a>` : '—'}</td>
+      <td>${c.phone||'—'}</td>
+      <td style="display:flex;gap:6px;">
+        <button class="btn btn-sm" onclick="editContact(${c.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteContact(${c.id})">Delete</button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="6"><div class="empty-state"><div class="icon">☻</div><div class="msg">No contacts found.</div></div></td></tr>`;
+}
+
+function openContactModal(id) {
+  editingId.contact = id||null;
+  document.getElementById('modal-contact-title').textContent = id?'Edit contact':'Add contact';
+  populateClientSelect('cont-client', id?getContact(id).clientId:data.customers[0]?.id);
+  if(id) {
+    const c = getContact(id);
+    document.getElementById('cont-fname').value = c.fname||'';
+    document.getElementById('cont-lname').value = c.lname||'';
+    document.getElementById('cont-title').value = c.title||'';
+    document.getElementById('cont-email').value = c.email||'';
+    document.getElementById('cont-phone').value = c.phone||'';
+    document.getElementById('cont-notes').value = c.notes||'';
+    document.getElementById('cont-client').value = c.clientId;
+  } else {
+    ['cont-fname','cont-lname','cont-title','cont-email','cont-phone','cont-notes'].forEach(i=>document.getElementById(i).value='');
+  }
+  openModal('modal-contact');
+}
+
+function saveContact() {
+  const fname = document.getElementById('cont-fname').value.trim();
+  const lname = document.getElementById('cont-lname').value.trim();
+  const clientId = parseInt(document.getElementById('cont-client').value);
+  if(!fname||!lname) { alert('First and last name required.'); return; }
+  const obj = { fname, lname, title:document.getElementById('cont-title').value.trim(), clientId, email:document.getElementById('cont-email').value.trim(), phone:document.getElementById('cont-phone').value.trim(), notes:document.getElementById('cont-notes').value.trim() };
+  if(editingId.contact) { Object.assign(getContact(editingId.contact), obj); }
+  else { obj.id = data.nextId.contacts++; data.contacts.push(obj); }
+  closeModal('modal-contact'); renderContacts(); refreshDashboard();
+}
+
+function editContact(id) { openContactModal(id); }
+function deleteContact(id) { if(!confirm('Delete this contact?')) return; data.contacts = data.contacts.filter(c=>c.id!==id); renderContacts(); }
+
+// ── INTERACTIONS ──
+function updateIntContacts() {
+  const cid = parseInt(document.getElementById('int-client').value);
+  const contacts = data.contacts.filter(c=>c.clientId===cid);
+  document.getElementById('int-contact').innerHTML = '<option value="">— select —</option>' + contacts.map(c=>`<option value="${c.id}">${c.fname} ${c.lname}</option>`).join('');
+}
+
+function renderInteractions() {
+  const q = (document.getElementById('int-search').value||'').toLowerCase();
+  const ft = document.getElementById('int-filter-type').value;
+  const fc = parseInt(document.getElementById('int-filter-client').value)||0;
+  const sel = document.getElementById('int-filter-client');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">All clients</option>' + data.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  sel.value = prev;
+  const rows = [...data.interactions].sort((a,b)=>b.date.localeCompare(a.date)).filter(i=>{
+    const match = !q || i.summary.toLowerCase().includes(q) || (i.notes||'').toLowerCase().includes(q);
+    const tp = !ft || i.type===ft;
+    const cl = !fc || i.clientId===fc;
+    return match && tp && cl;
+  });
+  document.getElementById('interactions-tbody').innerHTML = rows.length ? rows.map(i=>`
+    <tr>
+      <td>${fmtDate(i.date)}</td>
+      <td>${typeBadge(i.type)}</td>
+      <td>${getCustomer(i.clientId).name||'—'}</td>
+      <td>${getContactName(i.contactId)}</td>
+      <td>${i.summary}</td>
+      <td style="display:flex;gap:6px;">
+        <button class="btn btn-sm" onclick="editInteraction(${i.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteInteraction(${i.id})">Delete</button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="6"><div class="empty-state"><div class="icon">↔</div><div class="msg">No interactions logged yet.</div></div></td></tr>`;
+}
+
+function openInteractionModal(id) {
+  editingId.interaction = id||null;
+  document.getElementById('modal-interaction-title').textContent = id?'Edit interaction':'Log interaction';
+  document.getElementById('int-client').innerHTML = data.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  if(id) {
+    const i = data.interactions.find(x=>x.id===id);
+    document.getElementById('int-date').value = i.date;
+    document.getElementById('int-type').value = i.type;
+    document.getElementById('int-client').value = i.clientId;
+    updateIntContacts();
+    document.getElementById('int-contact').value = i.contactId||'';
+    document.getElementById('int-summary').value = i.summary;
+    document.getElementById('int-notes').value = i.notes||'';
+  } else {
+    document.getElementById('int-date').value = new Date().toISOString().slice(0,10);
+    document.getElementById('int-type').value = 'Call';
+    updateIntContacts();
+    document.getElementById('int-summary').value = '';
+    document.getElementById('int-notes').value = '';
+  }
+  openModal('modal-interaction');
+}
+
+function saveInteraction() {
+  const summary = document.getElementById('int-summary').value.trim();
+  const date = document.getElementById('int-date').value;
+  if(!summary||!date) { alert('Date and summary are required.'); return; }
+  const obj = { date, type:document.getElementById('int-type').value, clientId:parseInt(document.getElementById('int-client').value), contactId:parseInt(document.getElementById('int-contact').value)||null, summary, notes:document.getElementById('int-notes').value.trim() };
+  if(editingId.interaction) { Object.assign(data.interactions.find(x=>x.id===editingId.interaction), obj); }
+  else { obj.id = data.nextId.interactions++; data.interactions.push(obj); }
+  closeModal('modal-interaction'); renderInteractions(); refreshDashboard();
+}
+
+function editInteraction(id) { openInteractionModal(id); }
+function deleteInteraction(id) { if(!confirm('Delete this interaction?')) return; data.interactions = data.interactions.filter(i=>i.id!==id); renderInteractions(); }
+
+// ── FOLLOW-UPS ──
+function updateFuContacts() {
+  const cid = parseInt(document.getElementById('fu-client').value);
+  const contacts = data.contacts.filter(c=>c.clientId===cid);
+  document.getElementById('fu-contact').innerHTML = '<option value="">— select —</option>' + contacts.map(c=>`<option value="${c.id}">${c.fname} ${c.lname}</option>`).join('');
+}
+
+function renderFollowups() {
+  const q = (document.getElementById('fu-search').value||'').toLowerCase();
+  const fs = document.getElementById('fu-filter-status').value;
+  const rows = [...data.followups].sort((a,b)=>a.date.localeCompare(b.date)).filter(f=>{
+    const match = !q || f.task.toLowerCase().includes(q) || (getCustomer(f.clientId).name||'').toLowerCase().includes(q);
+    const sOk = !fs || (fs==='Done'?f.done:(fuStatus(f.date)===fs && !f.done));
+    return match && sOk;
+  });
+  document.getElementById('followups-tbody').innerHTML = rows.length ? rows.map(f=>`
+    <tr style="${!f.done && fuStatus(f.date)==='Overdue'?'background:var(--danger-bg);':''}">
+      <td>${fmtDate(f.date)}</td>
+      <td>${getCustomer(f.clientId).name||'—'}</td>
+      <td>${getContactName(f.contactId)}</td>
+      <td>${f.task}${f.notes?`<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${f.notes}</div>`:''}</td>
+      <td>${fuBadge(f)}</td>
+      <td style="display:flex;gap:6px;">
+        ${!f.done?`<button class="btn btn-sm" onclick="markDone(${f.id})" style="color:var(--success);border-color:var(--success);">✓ Done</button>`:''}
+        <button class="btn btn-sm" onclick="editFollowup(${f.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteFollowup(${f.id})">Delete</button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="6"><div class="empty-state"><div class="icon">◷</div><div class="msg">No follow-ups found.</div></div></td></tr>`;
+}
+
+function openFollowupModal(id) {
+  editingId.followup = id||null;
+  document.getElementById('modal-followup-title').textContent = id?'Edit follow-up':'Add follow-up';
+  document.getElementById('fu-client').innerHTML = data.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  if(id) {
+    const f = data.followups.find(x=>x.id===id);
+    document.getElementById('fu-date').value = f.date;
+    document.getElementById('fu-client').value = f.clientId;
+    updateFuContacts();
+    document.getElementById('fu-contact').value = f.contactId||'';
+    document.getElementById('fu-task').value = f.task;
+    document.getElementById('fu-notes').value = f.notes||'';
+    document.getElementById('fu-priority').value = f.priority||'Normal';
+  } else {
+    const d = new Date(); d.setDate(d.getDate()+3);
+    document.getElementById('fu-date').value = d.toISOString().slice(0,10);
+    updateFuContacts();
+    document.getElementById('fu-task').value = '';
+    document.getElementById('fu-notes').value = '';
+    document.getElementById('fu-priority').value = 'Normal';
+  }
+  openModal('modal-followup');
+}
+
+function saveFollowup() {
+  const task = document.getElementById('fu-task').value.trim();
+  const date = document.getElementById('fu-date').value;
+  if(!task||!date) { alert('Date and task are required.'); return; }
+  const obj = { date, clientId:parseInt(document.getElementById('fu-client').value), contactId:parseInt(document.getElementById('fu-contact').value)||null, task, notes:document.getElementById('fu-notes').value.trim(), priority:document.getElementById('fu-priority').value };
+  if(editingId.followup) { const existing = data.followups.find(x=>x.id===editingId.followup); Object.assign(existing, obj); }
+  else { obj.id = data.nextId.followups++; obj.done = false; data.followups.push(obj); }
+  closeModal('modal-followup'); renderFollowups(); refreshDashboard();
+}
+
+function markDone(id) { const f = data.followups.find(x=>x.id===id); if(f) f.done=true; renderFollowups(); refreshDashboard(); }
+function editFollowup(id) { openFollowupModal(id); }
+function deleteFollowup(id) { if(!confirm('Delete this follow-up?')) return; data.followups = data.followups.filter(f=>f.id!==id); renderFollowups(); }
+
+// ── MODAL UTILS ──
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', function(e) { if(e.target===this) this.classList.remove('open'); });
+});
+
+function refreshDashboard() {
+  if(document.getElementById('view-dashboard').classList.contains('active')) renderDashboard();
+}
+
+// ── INIT ──
+renderDashboard();
+document.getElementById('topbar-actions').innerHTML = '';
+</script>
+</body>
+</html>
